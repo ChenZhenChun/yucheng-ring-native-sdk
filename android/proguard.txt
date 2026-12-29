@@ -1,0 +1,4 @@
+-keep class com.yucheng.ycbtsdk.** { *; }
+-keep class com.realsil.sdk.** { *; }
+-keep class com.jieli.** { *; }
+-keep class no.nordicsemi.android.dfu.** { *; }

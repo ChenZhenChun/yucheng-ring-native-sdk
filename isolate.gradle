@@ -1,0 +1,56 @@
+// 入包前将青橙、研和亦携带的同名依赖改到本插件私有空间。
+// 只重定位本包实际提供的类，不动 RTK DFU 的 JNI 入口及系统/其他依赖。
+buildscript {
+    dependencies {
+        classpath files(fileTree("${gradle.gradleHomeDir}/lib") { include 'asm-*.jar' })
+    }
+}
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.SimpleRemapper
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+
+def destination = layout.buildDirectory.dir('isolated')
+def inputsDir = file('android')
+tasks.register('isolateSDK') {
+    inputs.files(fileTree(inputsDir) { include '*.jar', '*.aar' })
+    outputs.dir(destination)
+    doLast {
+        def root = destination.get().asFile
+        delete root
+        def classes = [:]
+        def privateNames = [:]
+        fileTree(inputsDir) { include '*.jar', '*.aar' }.sort().each { f ->
+            def library = f.name.endsWith('.aar') ?
+                new ZipFile(f).withCloseable { it.getInputStream(it.getEntry('classes.jar')).bytes } : f.bytes
+            def isolate = f.name.startsWith('AliAgent') || f.name.startsWith('rtk-core') || f.name.startsWith('rtk-bbpro')
+            new ZipInputStream(new ByteArrayInputStream(library)).withCloseable { stream ->
+                for (def entry = stream.nextEntry; entry; entry = stream.nextEntry) {
+                    if (!entry.name.endsWith('.class')) continue
+                    def name = entry.name.dropRight(6)
+                    if (isolate) privateNames[name] = 'com/yucheng/isolated/' + name
+                    if (classes.containsKey(name)) throw new GradleException('duplicate SDK class ' + name)
+                    classes[name] = stream.readAllBytes()
+                }
+            }
+        }
+        def mapper = new SimpleRemapper(privateNames)
+        classes.each { name, bytes ->
+            def writer = new ClassWriter(0)
+            new ClassReader((byte[])bytes).accept(new ClassRemapper(writer, mapper), 0)
+            def output = new File(root, mapper.mapType(name) + '.class')
+            output.parentFile.mkdirs()
+            output.bytes = writer.toByteArray()
+        }
+    }
+}
+tasks.register('isolatedClasses', Zip) {
+    dependsOn 'isolateSDK'
+    from destination
+    archiveFileName = 'classes.jar'
+    destinationDirectory = layout.buildDirectory.dir('jars')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

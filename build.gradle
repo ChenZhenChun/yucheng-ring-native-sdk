@@ -1,0 +1,32 @@
+plugins {
+    id 'base'
+    id 'maven-publish'
+}
+apply from: 'isolate.gradle'
+group = 'com.github.ChenZhenChun'
+version = System.getenv('VERSION') ?: 'v1.0.0'
+
+// Do not merge the demo application's network, storage, backup or MQTT configuration.
+// JL is shared with the existing Huikang library through identical Maven coordinates.
+def ringAar = tasks.register('ringAar', Zip) {
+    archiveExtension = 'aar'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from(tasks.named('isolatedClasses'))
+    from('android/AndroidManifest.xml')
+    from('android/proguard.txt')
+    from('android') { include '*/*.so'; into 'jni' }
+}
+
+publishing {
+    publications {
+        sdk(MavenPublication) {
+            artifactId = rootProject.name
+            artifact(ringAar)
+            pom {
+                name = 'Yucheng Ring Android SDK'
+                packaging = 'aar'
+            }
+        }
+    }
+}
