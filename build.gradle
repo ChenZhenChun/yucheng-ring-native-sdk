@@ -4,7 +4,7 @@ plugins {
 }
 apply from: 'isolate.gradle'
 group = 'com.github.ChenZhenChun'
-version = System.getenv('VERSION') ?: 'v1.0.0'
+version = System.getenv('VERSION') ?: 'v2.0.0'
 
 // Do not merge the demo application's network, storage, backup or MQTT configuration.
 // JL is shared with the existing Huikang library through identical Maven coordinates.

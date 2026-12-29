@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'OSYuchengRingSDK'
-  s.version = '1.0.0'
+  s.version = '2.0.0'
   s.summary = 'Yucheng ring iOS SDK binaries for the UTS adapter.'
   s.homepage = 'https://github.com/ChenZhenChun/yucheng-ring-native-sdk'
   s.author = { 'ChenZhenChun' => 'https://github.com/ChenZhenChun' }
